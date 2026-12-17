@@ -62,7 +62,19 @@ function mostrarDatos() {
     const tr = $('tabla').insertRow();
     const c1 = tr.insertCell(), c2 = tr.insertCell();
     c1.className = c2.className = 'p-3';           // espacio interno (Bootstrap)
-    c1.textContent = '• ' + nombre;
+    const caja = document.createElement('div');
+    caja.className = 'd-flex justify-content-between align-items-center gap-2';
+    const texto = document.createElement('span');
+    texto.textContent = '• ' + nombre;
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'btn btn-sm btn-outline-danger';
+    x.textContent = '×';
+    x.setAttribute('aria-label', 'Eliminar nodo ' + nombre);
+    x.title = 'Eliminar nodo';
+    x.onclick = () => eliminarNodo(i);
+    caja.append(texto, x);
+    c1.appendChild(caja);
     c2.textContent = matriz[i]
       .map((p, j) => p ? `${nodos[j]} (${p})` : null)
       .filter(Boolean).join(', ') || 'Sin conexiones';
@@ -75,6 +87,26 @@ function mostrarDatos() {
     sel.value = actual;
   }
   $('directa').textContent = $('mejor').textContent = '—';
+}
+
+// Elimina un nodo y todas sus conexiones. Los demás nodos se conservan (aunque queden sin conexiones)
+function eliminarNodo(i) {
+  const nombre = nodos[i];
+  if (!confirm(`¿Eliminar el nodo "${nombre}" y todas sus conexiones?`)) return;
+
+  // Recordar la selección de Búsqueda por nombre, porque los índices se corren
+  const guardados = ['inicio', 'fin'].map(id => $(id).value === '' ? null : nodos[$(id).value]);
+
+  nodos.splice(i, 1);                 // quita el nodo
+  matriz.splice(i, 1);                // quita su fila
+  matriz.forEach(fila => fila.splice(i, 1));  // quita su columna (las conexiones hacia él)
+
+  mostrarDatos();
+  ['inicio', 'fin'].forEach((id, k) => {
+    const pos = guardados[k] === null ? -1 : nodos.indexOf(guardados[k]);
+    $(id).value = pos >= 0 ? pos : '';
+  });
+  avisar(`Nodo "${nombre}" eliminado.`, true);
 }
 
 // Algoritmo de Dijkstra sobre la matriz de adyacencia
